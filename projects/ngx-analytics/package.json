@@ -1,0 +1,16 @@
+{
+  "name": "ngx-analytics",
+  "description": "Google Tag Manager, GA4 dataLayer, Consent Mode v2 and automatic behaviour tracking (page views, clicks, section views, scroll depth) for Angular SSR apps.",
+  "version": "1.0.0",
+  "author": "Jihed Hmida",
+  "license": "MIT",
+  "peerDependencies": {
+    "@angular/common": ">=22.0.0",
+    "@angular/core": ">=22.0.0",
+    "@angular/router": ">=22.0.0"
+  },
+  "dependencies": { "tslib": "^2.3.0" },
+  "sideEffects": false,
+  "keywords": ["angular", "gtm", "google tag manager", "ga4", "analytics", "consent mode", "ssr"],
+  "exports": { ".": { "default": "./src/public-api.ts" } }
+}
