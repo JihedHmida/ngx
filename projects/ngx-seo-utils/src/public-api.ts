@@ -1,7 +1,4 @@
-/*
- * Public API Surface of ngx-seo-utils
- */
-
-export * from './lib/seo-content';
-export * from './lib/seo-utils.module';
-export * from './lib/seo-utils.service';
+export * from './lib/seo.models';
+export * from './lib/seo.tokens';
+export * from './lib/seo.service';
+export * from './lib/provide-seo';
