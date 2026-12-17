@@ -77,15 +77,19 @@ export class ServerCache {
     });
 
     app.put('/__cache/maintenance', requireAdmin, jsonBodyParser, (request, response) => {
-      const { isEnabled, retryAfterSeconds, previewBypassToken, pageHtml } = request.body ?? {};
-      this.maintenance = {
-        isEnabled: Boolean(isEnabled),
-        retryAfterSeconds: Number(retryAfterSeconds) > 0 ? Number(retryAfterSeconds) : 3600,
-        previewBypassToken: previewBypassToken || undefined,
-        pageHtml: pageHtml || undefined,
-      };
+      this.setMaintenance(request.body ?? {});
       response.sendStatus(204);
     });
+  }
+
+  /** Replaces the maintenance state. Called by the admin route and by servers that read the state from their own backend. */
+  setMaintenance(state: Partial<MaintenanceState>): void {
+    this.maintenance = {
+      isEnabled: Boolean(state.isEnabled),
+      retryAfterSeconds: Number(state.retryAfterSeconds) > 0 ? Number(state.retryAfterSeconds) : 3600,
+      previewBypassToken: state.previewBypassToken || undefined,
+      pageHtml: state.pageHtml || undefined,
+    };
   }
 
   /** Handles every page request: maintenance first, then cache, then the Angular render. */

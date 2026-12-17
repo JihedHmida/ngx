@@ -65,6 +65,20 @@ describe('ServerCache', () => {
     expect((await fetch(`${baseUrl}/?maintenance-preview=secret`)).status).toBe(200);
   });
 
+  it('can have its maintenance state set by the server itself, without the admin route', async () => {
+    const serverCache = new ServerCache({ adminToken: ADMIN_TOKEN, cacheTimeToLiveSeconds: 60 });
+    const app = express();
+    app.use(serverCache.createRenderHandler({ handle: async () => new Response('<html>ok</html>') } as unknown as AngularNodeAppEngine));
+    const localServer = await new Promise<Server>((resolve) => { const started = app.listen(0, () => resolve(started)); });
+    const localUrl = `http://127.0.0.1:${(localServer.address() as AddressInfo).port}`;
+    expect((await fetch(localUrl)).status).toBe(200);
+    serverCache.setMaintenance({ isEnabled: true });
+    expect((await fetch(localUrl)).status).toBe(503);
+    serverCache.setMaintenance({ isEnabled: false });
+    expect((await fetch(localUrl)).status).toBe(200);
+    await new Promise<void>((resolve) => localServer.close(() => resolve()));
+  });
+
   describe('when the render fails', () => {
     let failingServer: Server;
     let failingUrl: string;
