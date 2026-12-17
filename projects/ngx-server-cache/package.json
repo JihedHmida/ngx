@@ -1,0 +1,12 @@
+{
+  "name": "ngx-server-cache",
+  "description": "Express page cache for Angular SSR with admin routes: purge, warm and maintenance mode.",
+  "version": "1.0.0",
+  "author": "Jihed Hmida",
+  "license": "MIT",
+  "peerDependencies": { "@angular/ssr": ">=22.0.0", "express": ">=5.0.0" },
+  "dependencies": { "tslib": "^2.3.0" },
+  "sideEffects": false,
+  "keywords": ["angular", "ssr", "cache", "express", "maintenance"],
+  "exports": { ".": { "default": "./src/public-api.ts" } }
+}
