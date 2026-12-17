@@ -1,34 +1,21 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
+import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import {
-  provideClientHydration,
-  withEventReplay,
-  withHttpTransferCacheOptions,
-  withIncrementalHydration,
-} from '@angular/platform-browser';
-import { SeoDefaultContent } from '../../projects/ngx-seo-utils/src/public-api';
+import { provideAnalytics } from 'ngx-analytics';
+import { provideSeo } from 'ngx-seo-utils';
+import { provideStorageUtils } from 'ngx-storage-utils';
 import { routes } from './app.routes';
-
-const defaultSeoContent = new SeoDefaultContent(
-  'Home',
-  'Testing ',
-  'Title',
-  'http://localhost',
-  'https://ogp.me/logo.png'
-);
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideClientHydration(
-      withHttpTransferCacheOptions({ includePostRequests: true }),
-      withEventReplay(),
-      withIncrementalHydration()
-    ),
-    provideHttpClient(withFetch()),
+    provideClientHydration(withHttpTransferCacheOptions({ includePostRequests: true }), withEventReplay()),
+    provideHttpClient(),
+    provideSeo({ siteName: 'ngx playground', siteUrl: 'http://localhost:4000', defaultDescription: 'Playground for the ngx packages' }),
+    provideAnalytics({ googleTagManagerId: undefined }),
+    provideStorageUtils(),
   ],
 };
