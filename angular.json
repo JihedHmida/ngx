@@ -35,6 +35,9 @@
             "outputMode": "server",
             "ssr": {
               "entry": "src/server.ts"
+            },
+            "security": {
+              "allowedHosts": ["localhost"]
             }
           },
           "configurations": {
@@ -80,48 +83,11 @@
           }
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "polyfills": [],
             "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              }
-            ],
-            "styles": ["src/styles.scss"],
-            "scripts": []
-          }
-        }
-      }
-    },
-    "ngx-storage-utils": {
-      "projectType": "library",
-      "root": "projects/ngx-storage-utils",
-      "sourceRoot": "projects/ngx-storage-utils/src",
-      "prefix": "lib",
-      "architect": {
-        "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/ngx-storage-utils/ng-package.json"
-          },
-          "configurations": {
-            "production": {
-              "tsConfig": "projects/ngx-storage-utils/tsconfig.lib.prod.json"
-            },
-            "development": {
-              "tsConfig": "projects/ngx-storage-utils/tsconfig.lib.json"
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "test": {
-          "builder": "@angular/build:karma",
-          "options": {
-            "tsConfig": "projects/ngx-storage-utils/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
             "polyfills": []
           }
         }
@@ -134,10 +100,8 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/ngx-seo-utils/ng-package.json"
-          },
+          "builder": "@angular/build:library",
+          "options": {},
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-seo-utils/tsconfig.lib.prod.json"
@@ -149,9 +113,131 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/ngx-seo-utils/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
+          }
+        }
+      }
+    },
+    "ngx-analytics": {
+      "projectType": "library",
+      "root": "projects/ngx-analytics",
+      "sourceRoot": "projects/ngx-analytics/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {},
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-analytics/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-analytics/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-analytics/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
+          }
+        }
+      }
+    },
+    "ngx-text-slot": {
+      "projectType": "library",
+      "root": "projects/ngx-text-slot",
+      "sourceRoot": "projects/ngx-text-slot/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {},
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-text-slot/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-text-slot/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-text-slot/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
+          }
+        }
+      }
+    },
+    "ngx-media-slot": {
+      "projectType": "library",
+      "root": "projects/ngx-media-slot",
+      "sourceRoot": "projects/ngx-media-slot/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {},
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-media-slot/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-media-slot/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-media-slot/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
+          }
+        }
+      }
+    },
+    "ngx-server-cache": {
+      "projectType": "library",
+      "root": "projects/ngx-server-cache",
+      "sourceRoot": "projects/ngx-server-cache/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {},
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-server-cache/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-server-cache/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-server-cache/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
             "polyfills": []
           }
         }
@@ -164,7 +250,8 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
+          "options": {},
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-modal/tsconfig.lib.prod.json"
@@ -176,9 +263,41 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/ngx-modal/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
+          }
+        }
+      }
+    },
+    "ngx-storage-utils": {
+      "projectType": "library",
+      "root": "projects/ngx-storage-utils",
+      "sourceRoot": "projects/ngx-storage-utils/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {},
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ngx-storage-utils/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ngx-storage-utils/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-storage-utils/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development",
             "polyfills": []
           }
         }
@@ -191,7 +310,8 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
+          "options": {},
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-runtime-initializer/tsconfig.lib.prod.json"
@@ -203,13 +323,12 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/ngx-runtime-initializer/tsconfig.spec.json",
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ]
+            "runner": "vitest",
+            "buildTarget": "::development",
+            "polyfills": []
           }
         }
       }

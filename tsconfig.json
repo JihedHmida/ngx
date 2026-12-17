@@ -1,5 +1,3 @@
-/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
-/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
 {
   "compileOnSave": false,
   "compilerOptions": {
@@ -12,10 +10,14 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "paths": {
+      "ngx-seo-utils": ["./projects/ngx-seo-utils/src/public-api.ts"],
+      "ngx-analytics": ["./projects/ngx-analytics/src/public-api.ts"],
+      "ngx-text-slot": ["./projects/ngx-text-slot/src/public-api.ts"],
+      "ngx-media-slot": ["./projects/ngx-media-slot/src/public-api.ts"],
+      "ngx-server-cache": ["./projects/ngx-server-cache/src/public-api.ts"],
       "ngx-modal": ["./projects/ngx-modal/src/public-api.ts"],
-      "ngx-runtime-initializer": ["./projects/ngx-runtime-initializer/src/public-api.ts"],
-      "ngx-seo-utils": ["./dist/ngx-seo-utils"],
-      "ngx-storage-utils": ["./dist/ngx-storage-utils"]
+      "ngx-storage-utils": ["./projects/ngx-storage-utils/src/public-api.ts"],
+      "ngx-runtime-initializer": ["./projects/ngx-runtime-initializer/src/public-api.ts"]
     },
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -32,13 +34,5 @@
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "strictTemplates": true
-  },
-  "references": [
-    {
-      "path": "./projects/ngx-runtime-initializer/tsconfig.lib.json"
-    },
-    {
-      "path": "./projects/ngx-runtime-initializer/tsconfig.spec.json"
-    }
-  ]
+  }
 }
