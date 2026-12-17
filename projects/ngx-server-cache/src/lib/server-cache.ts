@@ -3,7 +3,7 @@ import { writeResponseToNodeResponse } from '@angular/ssr/node';
 import { timingSafeEqual } from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import { InMemoryPageCacheStore } from './in-memory-page-cache-store';
-import { MaintenanceState, PageCacheStore, ServerCacheOptions, WarmResult } from './server-cache.models';
+import { CachedPage, MaintenanceState, PageCacheStore, ServerCacheOptions, WarmResult } from './server-cache.models';
 
 const ADMIN_TOKEN_HEADER = 'x-admin-token';
 const CACHE_REFRESH_HEADER = 'x-cache-refresh';
@@ -14,6 +14,11 @@ const DEFAULT_MAINTENANCE_PAGE =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">' +
   '<title>Maintenance</title></head><body style="font-family:sans-serif;text-align:center;padding:4rem">' +
   '<h1>We will be back soon</h1><p>The site is under maintenance.</p></body></html>';
+
+const DEFAULT_UNAVAILABLE_PAGE =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">' +
+  '<title>Temporarily unavailable</title></head><body style="font-family:sans-serif;text-align:center;padding:4rem">' +
+  '<h1>We will be back soon</h1><p>The site is temporarily unavailable. Please try again in a moment.</p></body></html>';
 
 function tokensMatch(expectedToken: string, receivedToken: string | undefined): boolean {
   if (!expectedToken || !receivedToken) return false;
@@ -106,8 +111,18 @@ export class ServerCache {
           return;
         }
 
-        const renderedResponse = await angularApp.handle(request);
+        let renderedResponse: Response | null;
+        try {
+          renderedResponse = await angularApp.handle(request);
+        } catch (error) {
+          console.error('[ServerCache] render failed', error);
+          return this.sendUnavailable(response, isRefreshRequest ? undefined : cachedPage);
+        }
         if (!renderedResponse) return next();
+        if (renderedResponse.status >= 500) {
+          console.error(`[ServerCache] render answered ${renderedResponse.status} for ${path}`);
+          return this.sendUnavailable(response, isRefreshRequest ? undefined : cachedPage);
+        }
         if (!isCacheable || renderedResponse.status !== 200) return writeResponseToNodeResponse(renderedResponse, response);
 
         const body = await renderedResponse.text();
@@ -118,6 +133,19 @@ export class ServerCache {
         next(error);
       }
     };
+  }
+
+  /** A failed render never reaches the visitor as a raw error: an older copy of the page if we have one, else the unavailable page. */
+  private sendUnavailable(response: Parameters<RequestHandler>[1], olderCopy: CachedPage | undefined): void {
+    if (olderCopy) {
+      response.status(olderCopy.statusCode).set(Object.fromEntries(olderCopy.headers)).set('x-page-cache', 'STALE').send(olderCopy.body);
+      return;
+    }
+    response
+      .status(503)
+      .set({ 'Retry-After': String(this.options.unavailableRetryAfterSeconds ?? 30), 'Cache-Control': 'no-store' })
+      .type('html')
+      .send(this.options.unavailablePageHtml ?? DEFAULT_UNAVAILABLE_PAGE);
   }
 
   private hasMaintenanceBypass(request: Parameters<RequestHandler>[0], response: Parameters<RequestHandler>[1]): boolean {

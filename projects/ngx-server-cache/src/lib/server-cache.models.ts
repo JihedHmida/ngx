@@ -34,6 +34,10 @@ export interface ServerCacheOptions {
   maxCachedPages?: number;
   store?: PageCacheStore;
   initialMaintenance?: Partial<MaintenanceState>;
+  /** Full html page sent with status 503 when the render fails and no older copy of the page exists. A neutral page is used when omitted. */
+  unavailablePageHtml?: string;
+  /** Retry-After of that 503 answer. Default 30. */
+  unavailableRetryAfterSeconds?: number;
 }
 
 export interface WarmResult {

@@ -64,4 +64,45 @@ describe('ServerCache', () => {
     expect(blocked.headers.get('retry-after')).toBe('120');
     expect((await fetch(`${baseUrl}/?maintenance-preview=secret`)).status).toBe(200);
   });
+
+  describe('when the render fails', () => {
+    let failingServer: Server;
+    let failingUrl: string;
+    let shouldFail: boolean;
+
+    beforeEach(async () => {
+      shouldFail = false;
+      const failingApp = {
+        handle: async () => {
+          if (shouldFail) throw new Error('web-init is down');
+          return new Response('<html>fresh</html>', { headers: { 'content-type': 'text/html' } });
+        },
+      } as unknown as AngularNodeAppEngine;
+      const cache = new ServerCache({ adminToken: ADMIN_TOKEN, cacheTimeToLiveSeconds: 0.05, initialCacheablePaths: ['/'], unavailablePageHtml: '<p>custom unavailable</p>' });
+      const app = express();
+      app.use(cache.createRenderHandler(failingApp));
+      await new Promise<void>((resolve) => (failingServer = app.listen(0, () => resolve())));
+      failingUrl = `http://127.0.0.1:${(failingServer.address() as AddressInfo).port}`;
+    });
+
+    afterEach(() => new Promise<void>((resolve) => failingServer.close(() => resolve())));
+
+    it('answers 503 with the unavailable page when nothing is cached', async () => {
+      shouldFail = true;
+      const answer = await fetch(failingUrl + '/other');
+      expect(answer.status).toBe(503);
+      expect(answer.headers.get('retry-after')).toBe('30');
+      expect(await answer.text()).toBe('<p>custom unavailable</p>');
+    });
+
+    it('serves the older copy of a cached page instead', async () => {
+      await fetch(failingUrl);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      shouldFail = true;
+      const answer = await fetch(failingUrl);
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get('x-page-cache')).toBe('STALE');
+      expect(await answer.text()).toBe('<html>fresh</html>');
+    });
+  });
 });
