@@ -1,58 +1,78 @@
 import { ComponentRef } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Observable, ReplaySubject, Subject } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { CloseResult, CloseState } from './close-state';
+import { CloseResult, CloseState, USER_DISMISS_STATES } from './close-state';
 
-export class ModalRef<T = any> {
-  private _afterClosed = new Subject<CloseResult<T>>();
-  private _beforeClosed = new Subject<void>();
-  private _afterOpened = new Subject<void>();
+export class ModalRef<ContentComponent = unknown, ResultData = unknown> {
+  private readonly afterOpenedSubject = new ReplaySubject<void>(1);
+  private readonly beforeClosedSubject = new Subject<void>();
+  private readonly afterClosedSubject = new ReplaySubject<CloseResult<ResultData>>(1);
+  private hasClosed = false;
 
-  afterClosed$ = this._afterClosed.asObservable();
-  beforeClosed$ = this._beforeClosed.asObservable();
-  afterOpened$ = this._afterOpened.asObservable();
+  readonly afterOpened$ = this.afterOpenedSubject.asObservable();
+  readonly beforeClosed$ = this.beforeClosedSubject.asObservable();
+  readonly afterClosed$ = this.afterClosedSubject.asObservable();
 
-  contentRef?: ComponentRef<any>;
+  constructor(
+    readonly id: number,
+    readonly contentRef: ComponentRef<ContentComponent>,
+  ) {}
 
-  constructor(public componentInstance: any, public readonly id: number) {}
-
-  onSubmitted(): Observable<CloseResult<T>> {
-    return this.getStateObservable(CloseState.SUBMITTED);
+  get componentInstance(): ContentComponent {
+    return this.contentRef.instance;
   }
 
-  onEscaped(): Observable<CloseResult<T>> {
-    return this.getStateObservable(CloseState.ESCAPE);
+  get isClosed(): boolean {
+    return this.hasClosed;
   }
 
-  onBackdropDismiss(): Observable<CloseResult<T>> {
-    return this.getStateObservable(CloseState.BACKDROP_DISMISS);
+  close(data?: ResultData, state: CloseState = CloseState.EXITED): void {
+    if (this.hasClosed) return;
+    this.hasClosed = true;
+    this.beforeClosedSubject.next();
+    this.beforeClosedSubject.complete();
+    this.afterClosedSubject.next({ state, data });
+    this.afterClosedSubject.complete();
   }
 
-  onStateClose(state: CloseState): Observable<CloseResult<T>> {
-    return this.getStateObservable(state);
+  submit(data?: ResultData): void {
+    this.close(data, CloseState.SUBMITTED);
   }
-  onCancelled(): Observable<CloseResult<T>> {
-    return this.getStateObservable(CloseState.CANCELLED);
-  }
-  onUserDismissed(): Observable<CloseResult<T>> {
-    return this.afterClosed$.pipe(
-      filter((result) => [CloseState.BACKDROP_DISMISS, CloseState.ESCAPE, CloseState.CLOSE_BUTTON].includes(result.state))
-    );
-  }
-  close(result?: any, state: CloseState = CloseState.EXITED): void {
-    this._beforeClosed.next();
-    this._beforeClosed.complete();
-    this._afterClosed.next({ state, data: result });
-    this._afterClosed.complete();
+
+  cancel(data?: ResultData): void {
+    this.close(data, CloseState.CANCELLED);
   }
 
   notifyAfterOpened(): void {
-    if (this._afterOpened.closed) return;
-
-    this._afterOpened.next();
-    this._afterOpened.complete();
+    this.afterOpenedSubject.next();
+    this.afterOpenedSubject.complete();
   }
-  private getStateObservable(state: CloseState): Observable<CloseResult<T>> {
+
+  onState(state: CloseState): Observable<CloseResult<ResultData>> {
     return this.afterClosed$.pipe(filter((result) => result.state === state));
   }
+
+  onSubmitted(): Observable<CloseResult<ResultData>> {
+    return this.onState(CloseState.SUBMITTED);
+  }
+
+  onCancelled(): Observable<CloseResult<ResultData>> {
+    return this.onState(CloseState.CANCELLED);
+  }
+
+  onEscaped(): Observable<CloseResult<ResultData>> {
+    return this.onState(CloseState.ESCAPE);
+  }
+
+  onBackdropDismiss(): Observable<CloseResult<ResultData>> {
+    return this.onState(CloseState.BACKDROP_DISMISS);
+  }
+
+  onUserDismissed(): Observable<CloseResult<ResultData>> {
+    return this.afterClosed$.pipe(filter((result) => USER_DISMISS_STATES.includes(result.state)));
+  }
 }
+
+/** Variance-free reference used inside the library, where the content and result types are unknown. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyModalRef = ModalRef<any, any>;

@@ -1,12 +1,13 @@
 {
-  "name": "ngx-light-modal",
-  "description": "Lightweight and dependency-free Angular modal package using standalone components. Supports stacking, backdrops, dynamic injection, and custom content components.",
-  "version": "0.0.3",
+  "name": "ngx-modal",
+  "description": "Lightweight, dependency-free Angular modal service: stacking, focus trap, scroll lock, aria, typed results.",
+  "version": "2.0.0",
   "author": "Jihed Hmida",
   "license": "MIT",
   "peerDependencies": {
-    "@angular/common": ">= 19.0.0-0",
-    "@angular/core": ">= 19.0.0-0"
+    "@angular/common": ">=22.0.0",
+    "@angular/core": ">=22.0.0",
+    "rxjs": ">=7.8.0"
   },
   "dependencies": {
     "tslib": "^2.3.0"
@@ -16,13 +17,13 @@
     "angular",
     "modal",
     "dialog",
-    "popup",
-    "ngx",
     "overlay",
-    "angular modal",
     "standalone",
-    "lightweight",
-    "dynamic components",
-    "angular cdky-free"
-  ]
+    "accessible"
+  ],
+  "exports": {
+    ".": {
+      "default": "./src/public-api.ts"
+    }
+  }
 }

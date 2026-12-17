@@ -7,7 +7,10 @@ export enum CloseState {
   CANCELLED = 'CANCELLED',
 }
 
-export interface CloseResult<T = any> {
+export interface CloseResult<ResultData = unknown> {
   state: CloseState;
-  data?: T;
+  data?: ResultData;
 }
+
+/** Close states caused by the visitor leaving the modal without answering it. */
+export const USER_DISMISS_STATES: readonly CloseState[] = [CloseState.BACKDROP_DISMISS, CloseState.ESCAPE, CloseState.CLOSE_BUTTON];

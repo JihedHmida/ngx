@@ -1,7 +1,3 @@
-/*
- * Public API Surface of ngx-modal
- */
-
 export * from './lib/close-state';
 export * from './lib/modal-config';
 export * from './lib/modal-container/modal-container.component';

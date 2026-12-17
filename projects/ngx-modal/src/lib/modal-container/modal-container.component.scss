@@ -1,45 +1,43 @@
-.ngx-modal-backdrop {
+:host {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100dvw;
-  height: 100dvh;
+  inset: 0;
+}
+
+.lib-modal-backdrop {
+  position: fixed;
+  inset: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  &.ngx-backdrop-active {
-    background-color: rgba(0, 0, 0, 0.5);
+
+  &.lib-modal-backdrop-visible {
+    background-color: var(--lib-modal-backdrop-color, rgba(0, 0, 0, 0.5));
   }
 }
-:host {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100dvw;
-  height: 100dvh;
-  min-height: 100vh;
-}
 
-.ngx-modal-backdrop:focus {
-  outline: none;
-}
-
-.ngx-modal-content {
-  background: white;
-  padding: 20px;
-  border-radius: 4px;
+.lib-modal-dialog {
   position: relative;
+  box-sizing: border-box;
   max-width: 90dvw;
   max-height: 90dvh;
   overflow: auto;
+  padding: var(--lib-modal-padding, 20px);
+  border-radius: var(--lib-modal-radius, 4px);
+  background: var(--lib-modal-background, #fff);
+  color: var(--lib-modal-color, inherit);
+
+  &:focus {
+    outline: none;
+  }
 }
-.ngx-close-button {
+
+.lib-modal-close-button {
   position: absolute;
   top: 10px;
   right: 10px;
   background: none;
   border: none;
   font-size: 1.2rem;
+  line-height: 1;
   cursor: pointer;
-  z-index: 100;
 }

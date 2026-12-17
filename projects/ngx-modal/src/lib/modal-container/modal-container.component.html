@@ -1,16 +1,22 @@
-    <div
-      #modal
-      [ngClass]="{ 'ngx-backdrop-active': showBackdrop() }"
-      [class]="'ngx-modal-backdrop ' + backdropClass()"
-      (click)="onBackdropClick($event)"
-      tabindex="-1"
-      [style.zIndex]="zIndex()"
-    >
-      <div class="ngx-modal-content" [ngClass]="modalClass()" [style.zIndex]="zIndex() + 1">
-        @if (showCloseButton()) {
-        <button class="ngx-close-button" (click)="closeWithButton()">&times;</button>
-        }
-
-        <ng-container #modalContent></ng-container>
-      </div>
-    </div>
+<div
+  class="lib-modal-backdrop"
+  [class.lib-modal-backdrop-visible]="config().hasBackdrop"
+  [class]="config().backdropClass"
+  [style.zIndex]="zIndex()"
+  (click)="handleBackdropClick($event)"
+>
+  <div
+    #dialog
+    class="lib-modal-dialog"
+    [class]="config().modalClass"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="config().accessibleLabel || null"
+    tabindex="-1"
+  >
+    @if (config().hasCloseButton) {
+      <button type="button" class="lib-modal-close-button" [attr.aria-label]="config().closeButtonLabel" (click)="closeWithButton()">&times;</button>
+    }
+    <ng-container #contentHost />
+  </div>
+</div>

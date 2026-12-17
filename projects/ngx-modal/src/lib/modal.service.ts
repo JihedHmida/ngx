@@ -1,150 +1,142 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ApplicationRef,
   ComponentRef,
-  createComponent,
   EnvironmentInjector,
   Injectable,
-  Injector,
-  inputBinding,
+  PLATFORM_ID,
   Type,
+  createComponent,
+  inject,
+  reflectComponentType,
 } from '@angular/core';
-import { filter, Observable, Subject } from 'rxjs';
+import { Observable, Subject, filter } from 'rxjs';
 import { CloseResult, CloseState } from './close-state';
-import { ModalConfig } from './modal-config';
+import { DEFAULT_MODAL_CONFIG, ModalConfig } from './modal-config';
 import { ModalContainerComponent } from './modal-container/modal-container.component';
-import { ModalRef } from './modal-ref';
+import { AnyModalRef, ModalRef } from './modal-ref';
+
+const BASE_Z_INDEX = 1000;
+const Z_INDEX_STEP = 100;
+
+interface OpenModal {
+  containerRef: ComponentRef<ModalContainerComponent>;
+  modalRef: AnyModalRef;
+  config: Required<ModalConfig>;
+  elementFocusedBeforeOpening: HTMLElement | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ModalService {
-  private modalStack: Array<{
-    containerRef: ComponentRef<ModalContainerComponent>;
-    modalRef: ModalRef;
-  }> = [];
-  private contentComponentRegistry = new WeakMap<any, ModalRef>();
+  private readonly applicationRef = inject(ApplicationRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly document = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  constructor(private injector: Injector, private appRef: ApplicationRef, private environmentInjector: EnvironmentInjector) {}
+  private readonly openModals: OpenModal[] = [];
+  private readonly modalRefByContentInstance = new WeakMap<object, AnyModalRef>();
+  private readonly closedSubject = new Subject<CloseResult>();
+  private nextModalId = 1;
+  private previousBodyOverflow = '';
 
-  open<T>(component: Type<T>, data?: Partial<T>, config: ModalConfig = {}): ModalRef<T> {
-    const zIndex = 1000 + (this.modalStack.length + 1) * 100;
+  /** Every modal that closes, whatever the reason. */
+  readonly closed$: Observable<CloseResult> = this.closedSubject.asObservable();
 
-    const bindings = [
-      inputBinding('showBackdrop', () => config.showBackdrop ?? true),
-      inputBinding('dismissOnBackdropClick', () => config.dismissOnBackdropClick ?? true),
-      inputBinding('showCloseButton', () => config.showCloseButton ?? true),
-      inputBinding('escapeKeyClose', () => config.escapeKeyClose ?? true),
-      inputBinding('modalClass', () => config.modalClass || ''),
-      inputBinding('backdropClass', () => config.backdropClass || ''),
-      inputBinding('zIndex', () => zIndex),
-    ];
-
-    const modalContainerRef = createComponent(ModalContainerComponent, {
-      environmentInjector: this.environmentInjector,
-      elementInjector: this.injector,
-      bindings,
+  /**
+   * Opens `component` in a modal. `inputValues` that are declared inputs are set through `setInput` (so signal inputs work);
+   * any other key is assigned as a plain property of the content instance.
+   * On the server nothing is rendered and the returned reference is already closed.
+   */
+  open<ContentComponent, ResultData = unknown>(
+    component: Type<ContentComponent>,
+    inputValues: Partial<Record<keyof ContentComponent, unknown>> = {},
+    modalConfig: ModalConfig = {},
+  ): ModalRef<ContentComponent, ResultData> {
+    const config = { ...DEFAULT_MODAL_CONFIG, ...modalConfig };
+    const containerRef = createComponent(ModalContainerComponent, { environmentInjector: this.environmentInjector });
+    const contentRef = containerRef.instance.attachContent(component);
+    const declaredInputNames = new Set(reflectComponentType(component)?.inputs.map((input) => input.propName));
+    Object.entries(inputValues).forEach(([propertyName, propertyValue]) => {
+      if (declaredInputNames.has(propertyName)) contentRef.setInput(propertyName, propertyValue);
+      else Object.assign(contentRef.instance as object, { [propertyName]: propertyValue });
     });
 
-    const contentRef = modalContainerRef.instance.createComponent(component);
-
-    if (contentRef.instance && data) {
-      Object.assign(contentRef.instance, data);
+    const modalRef = new ModalRef<ContentComponent, ResultData>(this.nextModalId++, contentRef);
+    this.modalRefByContentInstance.set(contentRef.instance as object, modalRef);
+    if (!this.isBrowser) {
+      modalRef.close(undefined, CloseState.EXITED);
+      containerRef.destroy();
+      return modalRef;
     }
 
-    const modalRef = new ModalRef<T>(contentRef.instance, this.generateModalId());
-    this.modalStack.push({ containerRef: modalContainerRef, modalRef });
-    this.contentComponentRegistry.set(contentRef.instance, modalRef);
-
-    // Configure modal container
-    Object.assign(modalContainerRef.instance, {
-      modalRef: modalRef,
+    const stackLevel = this.openModals.length + 1;
+    containerRef.instance.configure({
+      config,
+      modalRef,
+      zIndex: BASE_Z_INDEX + stackLevel * Z_INDEX_STEP,
+      isTopModal: () => this.isTopModal(modalRef),
     });
-
-    document.body.appendChild(modalContainerRef.location.nativeElement);
-    this.appRef.attachView(modalContainerRef.hostView);
-
-    modalContainerRef.instance.focus();
+    this.openModals.push({
+      containerRef,
+      modalRef,
+      config,
+      elementFocusedBeforeOpening: this.document.activeElement as HTMLElement | null,
+    });
+    this.applicationRef.attachView(containerRef.hostView);
+    this.document.body.appendChild(containerRef.location.nativeElement);
+    containerRef.changeDetectorRef.detectChanges();
+    this.updateBodyScrollLock();
+    containerRef.instance.focusFirstElement();
 
     modalRef.afterClosed$.subscribe((result) => {
-      this.cleanupModal(modalRef.id);
-      this.closeSource.next(result);
+      this.removeModal(modalRef.id);
+      this.closedSubject.next(result);
     });
-
-    Promise.resolve().then(() => modalRef.notifyAfterOpened());
-
+    queueMicrotask(() => modalRef.notifyAfterOpened());
     return modalRef;
   }
 
-  private generateModalId(): number {
-    return Date.now() + Math.floor(Math.random() * 1000);
+  /** Lets a content component find the reference of the modal it is shown in, for example to close itself: `getModalRef(this)?.submit(value)`. */
+  getModalRef<ContentComponent extends object>(contentInstance: ContentComponent): ModalRef<ContentComponent> | undefined {
+    return this.modalRefByContentInstance.get(contentInstance) as ModalRef<ContentComponent> | undefined;
   }
 
-  getModalRef(contentComponent: unknown): ModalRef | undefined {
-    return this.contentComponentRegistry.get(contentComponent as any);
+  getTopModal(): AnyModalRef | undefined {
+    return this.openModals.at(-1)?.modalRef;
   }
 
-  private cleanupModal(modalId: number): void {
-    const index = this.modalStack.findIndex((m) => m.modalRef.id === modalId);
+  isTopModal(modalRef: AnyModalRef): boolean {
+    return this.getTopModal()?.id === modalRef.id;
+  }
+
+  closeAll(state: CloseState = CloseState.EXITED): void {
+    [...this.openModals].reverse().forEach((openModal) => openModal.modalRef.close(undefined, state));
+  }
+
+  onState$(state: CloseState): Observable<CloseResult> {
+    return this.closed$.pipe(filter((result) => result.state === state));
+  }
+
+  private removeModal(modalId: number): void {
+    const index = this.openModals.findIndex((openModal) => openModal.modalRef.id === modalId);
     if (index === -1) return;
+    const [removed] = this.openModals.splice(index, 1);
+    this.modalRefByContentInstance.delete(removed.modalRef.componentInstance as object);
+    this.applicationRef.detachView(removed.containerRef.hostView);
+    removed.containerRef.destroy();
+    this.updateBodyScrollLock();
+    if (this.openModals.length === 0) removed.elementFocusedBeforeOpening?.focus?.();
+    else this.openModals.at(-1)?.containerRef.instance.focusFirstElement();
+  }
 
-    const [modal] = this.modalStack.splice(index, 1);
-    this.contentComponentRegistry.delete(modal.modalRef.componentInstance);
-
-    // Destroy content component
-    if (modal.modalRef.contentRef) {
-      modal.modalRef.contentRef.destroy();
+  private updateBodyScrollLock(): void {
+    const shouldLock = this.openModals.some((openModal) => openModal.config.locksBodyScroll);
+    const bodyStyle = this.document.body.style;
+    if (shouldLock && bodyStyle.overflow !== 'hidden') {
+      this.previousBodyOverflow = bodyStyle.overflow;
+      bodyStyle.overflow = 'hidden';
+    } else if (!shouldLock && bodyStyle.overflow === 'hidden') {
+      bodyStyle.overflow = this.previousBodyOverflow;
     }
-
-    // Destroy container
-    this.appRef.detachView(modal.containerRef.hostView);
-    modal.containerRef.destroy();
-
-    // Update z-index and top status for remaining modals
-    this.modalStack.forEach((m) => {
-      m.containerRef.changeDetectorRef.detectChanges();
-    });
-
-    // Focus new top modal
-    if (this.modalStack.length > 0) {
-      const topModal = this.modalStack[this.modalStack.length - 1];
-      topModal.containerRef.instance.focus();
-    }
-  }
-
-  getTopModal(): ModalRef | undefined {
-    return this.modalStack[this.modalStack.length - 1]?.modalRef;
-  }
-  isTopModal(modalRef: ModalRef): boolean {
-    const top = this.getTopModal();
-    console.log(modalRef);
-
-    return top?.id === modalRef.id;
-  }
-
-  private closeSource = new Subject<CloseResult>();
-
-  // Listen to all closes
-  onClose$(): Observable<CloseResult> {
-    return this.closeSource.asObservable();
-  }
-
-  // Listen to specific states
-  onStateClose$(state: CloseState): Observable<CloseResult> {
-    return this.closeSource.pipe(filter((result) => result.state === state));
-  }
-
-  // Helper methods for common states
-  onSubmitted$(): Observable<CloseResult> {
-    return this.onStateClose$(CloseState.SUBMITTED);
-  }
-
-  onDismissed$(): Observable<CloseResult> {
-    return this.onStateClose$(CloseState.BACKDROP_DISMISS);
-  }
-
-  onEscaped$(): Observable<CloseResult> {
-    return this.onStateClose$(CloseState.ESCAPE);
-  }
-
-  notifyClose(result: CloseResult): void {
-    this.closeSource.next(result);
   }
 }
