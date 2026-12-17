@@ -1,28 +1,12 @@
 {
   "name": "ngx-runtime-initializer",
-  "description": "Angular package for loading runtime configuration, managing app settings, and injecting services with post-initialization callbacks, compatible with standalone Angular 19+ applications.",
-  "license": "MIT",
+  "description": "Generic, multi-source runtime configuration loader for Angular SSR apps: ordered sources, validation, TransferState, no hardcoded config shape.",
+  "version": "2.0.0",
   "author": "Jihed Hmida",
-  "version": "1.0.5",
-  "peerDependencies": {
-    "@angular/common": ">= 19.0.0-0",
-    "@angular/core": ">= 19.0.0-0"
-  },
-  "dependencies": {
-    "tslib": "^2.3.0"
-  },
-  "types": "dist/ngx-runtime-initializer/public-api.d.ts",
+  "license": "MIT",
+  "peerDependencies": { "@angular/common": ">=22.0.0", "@angular/core": ">=22.0.0", "rxjs": ">=7.8.0" },
+  "dependencies": { "tslib": "^2.3.0" },
   "sideEffects": false,
-  "keywords": [
-    "angular",
-    "runtime config",
-    "app initializer",
-    "standalone",
-    "ngx",
-    "ssr",
-    "configuration",
-    "feature toggle",
-    "dynamic config",
-    "runtime initializer"
-  ]
+  "keywords": ["angular", "runtime config", "app initializer", "ssr", "multi site"],
+  "exports": { ".": { "default": "./src/public-api.ts" } }
 }
