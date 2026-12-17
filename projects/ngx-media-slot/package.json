@@ -1,0 +1,12 @@
+{
+  "name": "ngx-media-slot",
+  "description": "Back-office editable media slots (image, video, YouTube) for Angular. Headless: the app fills the slot store from its own data source.",
+  "version": "1.0.0",
+  "author": "Jihed Hmida",
+  "license": "MIT",
+  "peerDependencies": { "@angular/common": ">=22.0.0", "@angular/core": ">=22.0.0" },
+  "dependencies": { "tslib": "^2.3.0" },
+  "sideEffects": false,
+  "keywords": ["angular", "cms", "slot", "ssr"],
+  "exports": { ".": { "default": "./src/public-api.ts" } }
+}
