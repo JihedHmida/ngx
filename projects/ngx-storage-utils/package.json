@@ -1,25 +1,28 @@
 {
   "name": "ngx-storage-utils",
-  "description": "Angular package for streamlined management of local storage and cookies in both SSR and CSR environments.",
-  "license": "MIT",
+  "description": "SSR-safe localStorage and cookie helpers for Angular with expiry, typed JSON and optional AES obfuscation.",
+  "version": "2.0.0",
   "author": "Jihed Hmida",
-  "version": "1.0.10",
+  "license": "MIT",
   "peerDependencies": {
-    "@angular/common": ">=19.0.0",
-    "@angular/core": ">=19.0.0"
+    "@angular/common": ">=22.0.0",
+    "@angular/core": ">=22.0.0",
+    "crypto-es": ">=2.1.0"
   },
   "dependencies": {
-    "tslib": "^2.3.0",
-    "crypto-es": "^2.1.0"
+    "tslib": "^2.3.0"
   },
   "sideEffects": false,
   "keywords": [
     "angular",
-    "ngx",
-    "storage",
+    "localstorage",
     "cookies",
-    "utils",
     "ssr",
-    "csr"
-  ]
+    "encryption"
+  ],
+  "exports": {
+    ".": {
+      "default": "./src/public-api.ts"
+    }
+  }
 }

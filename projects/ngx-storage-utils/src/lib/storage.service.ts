@@ -1,201 +1,98 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
-import { StorageUtilsConfig } from './config/config';
-import { StorageDefaultConfig } from './model/storage-config';
-import { StorageObject, StorageSetOptions } from './model/storageObject';
-import { CryptoUtils } from './utils/crypto.utils';
-const DEFAULT_CONFIG = new StorageDefaultConfig();
+import { decryptText, encryptText } from './crypto.utils';
+import { STORAGE_UTILS_CONFIGURATION } from './storage-utils.config';
+import { StorageSetOptions, StoredItem } from './storage.models';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class StorageService implements Storage {
-  private readonly isBrowser: boolean;
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly _ = inject(StorageUtilsConfig, { optional: true }) ?? DEFAULT_CONFIG;
-
-  constructor() {
-    this.isBrowser = isPlatformBrowser(this.platformId);
-  }
+/** localStorage with expiry, optional encryption and typed JSON. Does nothing on the server. */
+@Injectable({ providedIn: 'root' })
+export class StorageService {
+  private readonly configuration = inject(STORAGE_UTILS_CONFIGURATION);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   get length(): number {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Returning default value.');
-      return 0;
-    }
+    return this.isBrowser ? localStorage.length : 0;
+  }
 
-    return localStorage.length;
+  getItem(key: string, encryptionKey: string = this.configuration.encryptionKey): string | null {
+    const storedItem = this.readStoredItem(key);
+    if (!storedItem) return null;
+    if (storedItem.expiresAtTimestamp !== undefined && storedItem.expiresAtTimestamp <= Date.now()) {
+      this.removeItem(key);
+      return null;
+    }
+    if (!storedItem.isEncrypted) return storedItem.value;
+    if (!encryptionKey) {
+      this.logVerbose(`Storage item "${key}" is encrypted but no encryption key is configured.`);
+      return null;
+    }
+    return decryptText(storedItem.value, encryptionKey) || null;
+  }
+
+  setItem(key: string, value: string, options: StorageSetOptions = {}): void {
+    if (!this.isBrowser) return;
+    const encryptionKey = options.encryptionKey ?? this.configuration.encryptionKey;
+    const storedItem: StoredItem = encryptionKey
+      ? { value: encryptText(value, encryptionKey), isEncrypted: true }
+      : { value };
+    const expiresAtTimestamp = options.expiresAt?.getTime() ?? (options.maxAgeSeconds ? Date.now() + options.maxAgeSeconds * 1000 : undefined);
+    if (expiresAtTimestamp !== undefined) storedItem.expiresAtTimestamp = expiresAtTimestamp;
+    try {
+      localStorage.setItem(key, JSON.stringify(storedItem));
+    } catch (error) {
+      // Quota exceeded or storage disabled (private mode): the app keeps working without persistence.
+      this.logVerbose(`Could not store "${key}"`, error);
+    }
+  }
+
+  getJson<StoredValue>(key: string, encryptionKey?: string): StoredValue | null {
+    const text = this.getItem(key, encryptionKey);
+    if (text === null) return null;
+    try {
+      return JSON.parse(text) as StoredValue;
+    } catch {
+      this.logVerbose(`Storage item "${key}" is not valid JSON.`);
+      return null;
+    }
+  }
+
+  setJson(key: string, value: unknown, options?: StorageSetOptions): void {
+    this.setItem(key, JSON.stringify(value), options);
+  }
+
+  removeItem(key: string): void {
+    if (this.isBrowser) localStorage.removeItem(key);
   }
 
   clear(): void {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Data cannot be cleared.');
-    } else {
-      localStorage.clear();
-    }
+    if (this.isBrowser) localStorage.clear();
   }
 
-  getTypedItem<T = unknown>(key: string, encryptionKey: string = '', validate: boolean = true): T | null {
-    encryptionKey = encryptionKey || this._.encryptionKey;
-    const data = this.getItem(key, encryptionKey, validate);
-    if (data) {
-      try {
-        return JSON.parse(data) as T;
-      } catch (error) {
-        if (this._.verbose) console.error(`Error parsing or validating storage item: ${key}`, error);
-        return null;
-      }
-    }
-    return null;
+  getKeys(): string[] {
+    return this.isBrowser ? Object.keys(localStorage) : [];
   }
 
-  getStorageItem(key: string, encryptionKey: string = '', validate: boolean = true): StorageObject | null {
-    encryptionKey = encryptionKey || this._.encryptionKey;
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Returning default value.');
-      return null;
-    }
+  /** Deletes every expired item. Call it once at startup. */
+  removeExpiredItems(): void {
+    this.getKeys().forEach((key) => {
+      const storedItem = this.readStoredItem(key);
+      if (storedItem?.expiresAtTimestamp !== undefined && storedItem.expiresAtTimestamp <= Date.now()) this.removeItem(key);
+    });
+  }
 
-    const storageItemString = localStorage.getItem(key);
-    if (!storageItemString) return null;
-
+  private readStoredItem(key: string): StoredItem | null {
+    if (!this.isBrowser) return null;
+    const rawText = localStorage.getItem(key);
+    if (!rawText) return null;
     try {
-      const storageItem: StorageObject = JSON.parse(storageItemString);
-
-      if (validate) {
-        if (storageItem.isExpirable && storageItem.expires) {
-          const expirationDate = new Date(storageItem.expires);
-          if (expirationDate <= new Date()) {
-            this.removeItem(key);
-            if (this._.verbose) console.info(`Expired item removed: ${key}`);
-            return null;
-          }
-        }
-      }
-
-      if (encryptionKey !== '') {
-        if (storageItem.isEncrypted) {
-          storageItem.value = CryptoUtils.decrypt(storageItem.value, encryptionKey);
-        } else {
-          if (this._.verbose) console.warn(`Storage item : ${key} is not encrypted.`);
-        }
-      }
-      return storageItem;
-    } catch (error) {
-      console.error(`Error parsing or validating storage item: ${key}`, error);
-      return null;
-    }
-  }
-
-  getItem(key: string, encryptionKey: string = '', validate: boolean = true): string | null {
-    encryptionKey = encryptionKey || this._.encryptionKey;
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Returning default value.');
-      return null;
-    }
-
-    const storageItemString = localStorage.getItem(key);
-    if (!storageItemString) return null;
-
-    try {
-      const storageItem: StorageObject = JSON.parse(storageItemString);
-
-      if (validate) {
-        if (storageItem.isExpirable && storageItem.expires) {
-          const expirationDate = new Date(storageItem.expires);
-          if (expirationDate <= new Date()) {
-            if (this._.verbose) console.warn(`Expired item : ${key}`);
-            return null;
-          }
-        }
-      }
-      if (encryptionKey !== '') {
-        if (storageItem.isEncrypted) {
-          return CryptoUtils.decrypt(storageItem.value, encryptionKey);
-        }
-        if (this._.verbose) console.warn(`Storage item : ${key} is not encrypted.`);
-      }
-      return storageItem.value;
+      const parsed = JSON.parse(rawText) as StoredItem;
+      return typeof parsed?.value === 'string' ? parsed : null;
     } catch {
       return null;
     }
   }
 
-  key(index: number): string | null {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Returning default value.');
-      return null;
-    } else {
-      return localStorage.key(index);
-    }
-  }
-
-  removeItem(key: string): void {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Data cannot be removed.');
-    } else {
-      localStorage.removeItem(key);
-    }
-  }
-
-  setItem(key: string, value: string, options?: StorageSetOptions): void {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Data will not be stored.');
-      return;
-    }
-
-    const storageObject: StorageObject = {
-      value: value,
-    };
-
-    if (options) {
-      if (options.encryptionKey || this._.encryptionKey) {
-        const encryptionKey = options.encryptionKey ?? this._.encryptionKey;
-        storageObject.value = CryptoUtils.encrypt(value, encryptionKey);
-        storageObject.isEncrypted = true;
-      }
-
-      if (options.maxAge) {
-        storageObject.expires = new Date(Date.now() + options.maxAge * 86400000);
-        storageObject.isExpirable = true;
-      }
-
-      if (options.expires) {
-        storageObject.expires = options.expires;
-        storageObject.isExpirable = true;
-      }
-    } else if (this._.encryptionKey) {
-      storageObject.value = CryptoUtils.encrypt(value, this._.encryptionKey);
-      storageObject.isEncrypted = true;
-    }
-
-    localStorage.setItem(key, JSON.stringify(storageObject));
-  }
-
-  validate(): void {
-    if (!this.isBrowser) {
-      if (this._.verbose) console.warn('Storage is not available on the server side. Data will not be validated.');
-      return;
-    }
-
-    for (let index = 0; index < this.length; index++) {
-      const key = this.key(index);
-      if (!key) continue;
-      const storageItemString = localStorage.getItem(key);
-      if (!storageItemString) continue;
-
-      try {
-        const storageItem: StorageObject = JSON.parse(storageItemString);
-        if (storageItem.isExpirable && storageItem.expires) {
-          const expirationDate = new Date(storageItem.expires);
-          if (expirationDate <= new Date()) {
-            this.removeItem(key);
-            if (this._.verbose) console.info(`Expired item removed: ${key}`);
-          }
-        }
-      } catch (error) {
-        console.error(`Storage item: ${key} is not of StorageObject type`, error);
-      }
-    }
+  private logVerbose(message: string, error?: unknown): void {
+    if (this.configuration.isVerbose) console.warn(`[ngx-storage] ${message}`, error ?? '');
   }
 }
