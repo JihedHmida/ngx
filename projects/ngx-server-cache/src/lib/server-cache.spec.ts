@@ -62,7 +62,10 @@ describe('ServerCache', () => {
     const blocked = await fetch(baseUrl);
     expect(blocked.status).toBe(503);
     expect(blocked.headers.get('retry-after')).toBe('120');
-    expect((await fetch(`${baseUrl}/?maintenance-preview=secret`)).status).toBe(200);
+    const preview = await fetch(`${baseUrl}/?maintenance-preview=secret`);
+    expect(preview.status).toBe(200);
+    expect(preview.headers.get('set-cookie')).toBeNull();
+    expect((await fetch(baseUrl, { headers: { cookie: 'ngx_maintenance_preview=secret' } })).status).toBe(503);
   });
 
   it('can have its maintenance state set by the server itself, without the admin route', async () => {

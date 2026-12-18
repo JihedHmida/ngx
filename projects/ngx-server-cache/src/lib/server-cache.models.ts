@@ -17,7 +17,7 @@ export interface PageCacheStore {
 export interface MaintenanceState {
   isEnabled: boolean;
   retryAfterSeconds: number;
-  /** Visitors presenting this token (header, or `?maintenance-preview=` once, then a cookie) see the real site. */
+  /** A page load with `?maintenance-preview=<token>` shows the real site. */
   previewBypassToken?: string;
   /** Full html page returned with status 503. A neutral page is used when omitted. */
   pageHtml?: string;

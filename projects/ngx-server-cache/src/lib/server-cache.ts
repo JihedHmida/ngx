@@ -7,7 +7,6 @@ import { CachedPage, MaintenanceState, PageCacheStore, ServerCacheOptions, WarmR
 
 const ADMIN_TOKEN_HEADER = 'x-admin-token';
 const CACHE_REFRESH_HEADER = 'x-cache-refresh';
-const MAINTENANCE_PREVIEW_COOKIE = 'ngx_maintenance_preview';
 const MAINTENANCE_PREVIEW_QUERY = 'maintenance-preview';
 const HEADERS_NOT_STORED = /^(content-length|content-encoding|transfer-encoding|set-cookie)$/i;
 const DEFAULT_MAINTENANCE_PAGE =
@@ -25,13 +24,6 @@ function tokensMatch(expectedToken: string, receivedToken: string | undefined): 
   const expectedBytes = Buffer.from(expectedToken);
   const receivedBytes = Buffer.from(receivedToken);
   return expectedBytes.length === receivedBytes.length && timingSafeEqual(expectedBytes, receivedBytes);
-}
-
-function readCookie(cookieHeader: string | undefined, cookieName: string): string | undefined {
-  return cookieHeader
-    ?.split(';')
-    .map((part) => part.trim().split('='))
-    .find(([name]) => name === cookieName)?.[1];
 }
 
 export class ServerCache {
@@ -96,7 +88,7 @@ export class ServerCache {
   createRenderHandler(angularApp: AngularNodeAppEngine): RequestHandler {
     return async (request, response, next) => {
       try {
-        if (this.maintenance.isEnabled && !this.hasMaintenanceBypass(request, response)) {
+        if (this.maintenance.isEnabled && !this.hasMaintenanceBypass(request)) {
           response
             .status(503)
             .set({ 'Retry-After': String(this.maintenance.retryAfterSeconds), 'Cache-Control': 'no-store' })
@@ -152,15 +144,10 @@ export class ServerCache {
       .send(this.options.unavailablePageHtml ?? DEFAULT_UNAVAILABLE_PAGE);
   }
 
-  private hasMaintenanceBypass(request: Parameters<RequestHandler>[0], response: Parameters<RequestHandler>[1]): boolean {
-    const bypassToken = this.maintenance.previewBypassToken;
-    if (!bypassToken) return false;
+  /** The preview token is asked on every page load: nothing is remembered, so the plain address always shows maintenance. */
+  private hasMaintenanceBypass(request: Parameters<RequestHandler>[0]): boolean {
     const queryToken = request.query[MAINTENANCE_PREVIEW_QUERY];
-    if (typeof queryToken === 'string' && tokensMatch(bypassToken, queryToken)) {
-      response.cookie(MAINTENANCE_PREVIEW_COOKIE, queryToken, { httpOnly: true, sameSite: 'lax', secure: request.secure });
-      return true;
-    }
-    return tokensMatch(bypassToken, readCookie(request.get('cookie'), MAINTENANCE_PREVIEW_COOKIE));
+    return typeof queryToken === 'string' && tokensMatch(this.maintenance.previewBypassToken ?? '', queryToken);
   }
 
   private async warm(origin: string, paths: string[]): Promise<WarmResult[]> {
