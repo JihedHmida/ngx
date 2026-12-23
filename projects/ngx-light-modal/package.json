@@ -1,5 +1,5 @@
 {
-  "name": "ngx-modal",
+  "name": "ngx-light-modal",
   "description": "Lightweight, dependency-free Angular modal service: stacking, focus trap, scroll lock, aria, typed results.",
   "version": "2.0.0",
   "author": "Jihed Hmida",

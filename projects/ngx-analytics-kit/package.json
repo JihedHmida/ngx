@@ -1,5 +1,5 @@
 {
-  "name": "ngx-analytics",
+  "name": "ngx-analytics-kit",
   "description": "Google Tag Manager, GA4 dataLayer, Consent Mode v2 and automatic behaviour tracking (page views, clicks, section views, scroll depth) for Angular SSR apps.",
   "version": "1.0.0",
   "author": "Jihed Hmida",

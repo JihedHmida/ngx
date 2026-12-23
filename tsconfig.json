@@ -11,11 +11,11 @@
     "skipLibCheck": true,
     "paths": {
       "ngx-seo-utils": ["./projects/ngx-seo-utils/src/public-api.ts"],
-      "ngx-analytics": ["./projects/ngx-analytics/src/public-api.ts"],
+      "ngx-analytics-kit": ["./projects/ngx-analytics-kit/src/public-api.ts"],
       "ngx-text-slot": ["./projects/ngx-text-slot/src/public-api.ts"],
       "ngx-media-slot": ["./projects/ngx-media-slot/src/public-api.ts"],
       "ngx-server-cache": ["./projects/ngx-server-cache/src/public-api.ts"],
-      "ngx-modal": ["./projects/ngx-modal/src/public-api.ts"],
+      "ngx-light-modal": ["./projects/ngx-light-modal/src/public-api.ts"],
       "ngx-storage-utils": ["./projects/ngx-storage-utils/src/public-api.ts"],
       "ngx-runtime-initializer": ["./projects/ngx-runtime-initializer/src/public-api.ts"]
     },

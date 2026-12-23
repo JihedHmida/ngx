@@ -1,5 +1,5 @@
 import { Component, inject, input } from '@angular/core';
-import { ModalService } from 'ngx-modal';
+import { ModalService } from 'ngx-light-modal';
 
 @Component({
   selector: 'app-modal-content',

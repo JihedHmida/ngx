@@ -123,10 +123,10 @@
         }
       }
     },
-    "ngx-analytics": {
+    "ngx-analytics-kit": {
       "projectType": "library",
-      "root": "projects/ngx-analytics",
-      "sourceRoot": "projects/ngx-analytics/src",
+      "root": "projects/ngx-analytics-kit",
+      "sourceRoot": "projects/ngx-analytics-kit/src",
       "prefix": "lib",
       "architect": {
         "build": {
@@ -134,10 +134,10 @@
           "options": {},
           "configurations": {
             "production": {
-              "tsConfig": "projects/ngx-analytics/tsconfig.lib.prod.json"
+              "tsConfig": "projects/ngx-analytics-kit/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ngx-analytics/tsconfig.lib.json"
+              "tsConfig": "projects/ngx-analytics-kit/tsconfig.lib.json"
             }
           },
           "defaultConfiguration": "production"
@@ -145,7 +145,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/ngx-analytics/tsconfig.spec.json",
+            "tsConfig": "projects/ngx-analytics-kit/tsconfig.spec.json",
             "runner": "vitest",
             "buildTarget": "::development",
             "polyfills": []
@@ -243,10 +243,10 @@
         }
       }
     },
-    "ngx-modal": {
+    "ngx-light-modal": {
       "projectType": "library",
-      "root": "projects/ngx-modal",
-      "sourceRoot": "projects/ngx-modal/src",
+      "root": "projects/ngx-light-modal",
+      "sourceRoot": "projects/ngx-light-modal/src",
       "prefix": "lib",
       "architect": {
         "build": {
@@ -254,10 +254,10 @@
           "options": {},
           "configurations": {
             "production": {
-              "tsConfig": "projects/ngx-modal/tsconfig.lib.prod.json"
+              "tsConfig": "projects/ngx-light-modal/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ngx-modal/tsconfig.lib.json"
+              "tsConfig": "projects/ngx-light-modal/tsconfig.lib.json"
             }
           },
           "defaultConfiguration": "production"
@@ -265,7 +265,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/ngx-modal/tsconfig.spec.json",
+            "tsConfig": "projects/ngx-light-modal/tsconfig.spec.json",
             "runner": "vitest",
             "buildTarget": "::development",
             "polyfills": []

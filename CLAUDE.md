@@ -3,7 +3,7 @@
 Reusable packages (`ngx-*`, no scope) consumed by `website-shell`. Angular 22, zoneless, Vitest (`ng test <lib> --no-watch`).
 
 ## Packages
-ngx-seo-utils, ngx-analytics, ngx-text-slot, ngx-media-slot, ngx-server-cache, ngx-modal, ngx-storage-utils, ngx-runtime-initializer.
+ngx-seo-utils, ngx-analytics-kit, ngx-text-slot, ngx-media-slot, ngx-server-cache, ngx-light-modal, ngx-storage-utils, ngx-runtime-initializer.
 - Packages are headless: no HTTP to webcore. The app fills stores / provides tokens (e.g. `TextSlotStore.setSlots`).
 - Slots are identified by `slotKey` (stable key written in templates, unique per page).
 - `src/` is a playground wiring every package, with SSR + `ServerCache` (`CACHE_ADMIN_TOKEN` env enables admin routes).
